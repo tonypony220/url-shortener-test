@@ -4,10 +4,15 @@ import { useEffect, useReducer, useState } from 'react';
 import { ApiError, createShortUrl, listUrls, type ShortUrl } from '../lib/api';
 import { initialState, reduce } from '../lib/shorten-form';
 
+function shortHref(slug: string) {
+  return new URL(slug, window.location.href).href;
+}
+
 export default function Home() {
   const [form, dispatch] = useReducer(reduce, initialState);
   // null means the list could not be loaded — different from an empty list
   const [links, setLinks] = useState<ShortUrl[] | null>([]);
+  const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
 
   async function refresh() {
     try {
@@ -39,7 +44,8 @@ export default function Home() {
 
   return (
     <main className="mx-auto max-w-2xl p-8">
-      <h1 className="mb-6 text-2xl font-semibold">URL Shortener</h1>
+      <h1 className="mb-1 text-4xl font-semibold tracking-tight">URL Shortener</h1>
+      <p className="mb-8 text-gray-500">Put in a link — get a shorter one!</p>
 
       <form
         onSubmit={(event) => {
@@ -52,13 +58,13 @@ export default function Home() {
           value={form.url}
           onChange={(e) => dispatch({ type: 'url_changed', value: e.target.value })}
           placeholder="https://example.com/very/long/path"
-          className="border p-2"
+          className="border border-gray-300 p-2"
         />
         <input
           value={form.customSlug}
           onChange={(e) => dispatch({ type: 'slug_changed', value: e.target.value })}
           placeholder="custom slug (optional)"
-          className="border p-2"
+          className="border border-gray-300 p-2"
         />
         <button
           type="submit"
@@ -77,10 +83,10 @@ export default function Home() {
             <button
               type="button"
               onClick={() => {
-                void navigator.clipboard.writeText(new URL(submit.slug, window.location.href).href);
+                void navigator.clipboard.writeText(shortHref(submit.slug));
                 dispatch({ type: 'link_copied' });
               }}
-              className="cursor-pointer underline"
+              className="cursor-pointer font-mono underline"
             >
               /{submit.slug}
             </button>{' '}
@@ -92,17 +98,42 @@ export default function Home() {
       {links === null ? (
         <p className="text-gray-500">Could not load links — is the backend running?</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {links.map((link) => (
-            <li key={link.slug} className="flex gap-3 border-b pb-2">
-              <a href={`/${link.slug}`} className="underline">
-                /{link.slug}
-              </a>
-              <span className="flex-1 truncate text-gray-500">{link.longUrl}</span>
-              <span>{link.clicks}</span>
-            </li>
-          ))}
-        </ul>
+        links.length > 0 && (
+          <>
+            <div className="mb-2 flex gap-3 text-xs tracking-wide text-gray-400 uppercase">
+              <span className="w-28 shrink-0">short</span>
+              <span className="min-w-0 flex-1">original url</span>
+              <span className="w-14 shrink-0" />
+              <span className="w-12 shrink-0 text-right">clicks</span>
+            </div>
+            <ul className="flex flex-col gap-2">
+              {links.map((link) => (
+                <li
+                  key={link.slug}
+                  className="flex items-baseline gap-3 border-b border-gray-200 pb-2"
+                >
+                  <a href={`/${link.slug}`} className="w-28 shrink-0 truncate font-mono underline">
+                    /{link.slug}
+                  </a>
+                  <span className="min-w-0 flex-1 truncate font-mono text-sm text-gray-500">
+                    {link.longUrl}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard.writeText(shortHref(link.slug));
+                      setCopiedSlug(link.slug);
+                    }}
+                    className="w-14 shrink-0 cursor-pointer text-left font-mono text-xs text-gray-400 hover:text-gray-600"
+                  >
+                    {copiedSlug === link.slug ? 'copied!' : 'copy'}
+                  </button>
+                  <span className="w-12 shrink-0 text-right font-mono">{link.clicks}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
       )}
     </main>
   );

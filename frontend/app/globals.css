@@ -1,1 +1,6 @@
 @import 'tailwindcss';
+
+@theme inline {
+  --font-sans: var(--font-instrument-sans);
+  --font-mono: var(--font-jetbrains-mono);
+}
