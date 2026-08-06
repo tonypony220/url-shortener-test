@@ -30,7 +30,10 @@ export function reduce(state: FormState, event: FormEvent): FormState {
     case 'slug_changed':
       return { ...state, customSlug: event.value };
     case 'submit_started':
-      return { ...state, submit: { phase: 'submitting' } };
+      // a submit while one is in flight is not a transition
+      return state.submit.phase === 'submitting'
+        ? state
+        : { ...state, submit: { phase: 'submitting' } };
     case 'submit_succeeded':
       // only success clears the inputs: a rejected url stays put to be fixed
       return {

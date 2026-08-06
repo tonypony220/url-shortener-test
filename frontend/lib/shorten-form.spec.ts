@@ -40,6 +40,11 @@ describe('shorten form', () => {
     expect(reduce(filled, { type: 'link_copied' })).toEqual(filled);
   });
 
+  it('ignores a repeated submit while one is in flight', () => {
+    const once = reduce(filled, { type: 'submit_started' });
+    expect(reduce(once, { type: 'submit_started' })).toBe(once);
+  });
+
   it('submitting after a failure leaves the error behind', () => {
     const failed = reduce(filled, { type: 'submit_failed', message: 'taken' });
     const state = reduce(failed, { type: 'submit_started' });

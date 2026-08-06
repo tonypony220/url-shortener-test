@@ -26,9 +26,21 @@ export default function Home() {
 
   useEffect(() => {
     void refresh();
+
+    // clicks happen in other tabs, so returning to this one re-fetches the counters
+    const onVisible = () => {
+      if (!document.hidden) void refresh();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
   async function submitForm() {
+    if (form.submit.phase === 'submitting') return;
     dispatch({ type: 'submit_started' });
 
     try {
@@ -60,12 +72,15 @@ export default function Home() {
           value={form.url}
           onChange={(e) => dispatch({ type: 'url_changed', value: e.target.value })}
           placeholder="https://example.com/very/long/path"
+          aria-label="long url"
+          inputMode="url"
           className={`border border-line-strong p-2 placeholder:text-faint ${ring}`}
         />
         <input
           value={form.customSlug}
           onChange={(e) => dispatch({ type: 'slug_changed', value: e.target.value })}
           placeholder="custom slug (optional)"
+          aria-label="custom slug"
           className={`border border-line-strong p-2 placeholder:text-faint ${ring}`}
         />
         <button
@@ -99,9 +114,10 @@ export default function Home() {
 
       {links === null ? (
         <p className="text-muted">Could not load links — is the backend running?</p>
+      ) : links.length === 0 ? (
+        <p className="text-muted">No links yet — make the first one!</p>
       ) : (
-        links.length > 0 && (
-          <>
+        <>
             <div className="mb-2 flex gap-3 text-xs tracking-wide text-faint uppercase">
               <span className="w-28 shrink-0">short</span>
               <span className="min-w-0 flex-1">original url</span>
@@ -113,6 +129,8 @@ export default function Home() {
                 <li key={link.slug} className="flex items-baseline gap-3 border-b border-line pb-2">
                   <a
                     href={`/${link.slug}`}
+                    target="_blank"
+                    rel="noopener"
                     className={`w-28 shrink-0 truncate font-mono underline ${ring}`}
                   >
                     /{link.slug}
@@ -134,8 +152,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-          </>
-        )
+        </>
       )}
     </main>
   );
