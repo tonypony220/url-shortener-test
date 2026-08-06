@@ -7,19 +7,17 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
-import { AppError } from './domain/errors';
-import { parseLongUrl } from './domain/url';
-import { generateSlug, parseSlug, type Slug } from './domain/slug';
-
-const prisma = new PrismaClient();
+import { UrlsService } from '../application/urls.service';
+import { AppError } from '../domain/errors';
+import { parseLongUrl } from '../domain/url';
+import { parseSlug, type Slug } from '../domain/slug';
 
 // until the exception filter lands, this is where a domain code turns into a status
 function parseCreateBody(body: any) {
   try {
     return {
       longUrl: parseLongUrl(body?.url),
-      slug: body?.customSlug ? parseSlug(body.customSlug) : generateSlug(),
+      customSlug: body?.customSlug ? parseSlug(body.customSlug) : undefined,
     };
   } catch (error) {
     if (error instanceof AppError) {
@@ -31,16 +29,18 @@ function parseCreateBody(body: any) {
 
 @Controller('api')
 export class UrlsController {
-  @Post('urls')
-  async create(@Body() body: any) {
-    const { longUrl, slug } = parseCreateBody(body);
+  constructor(private readonly urls: UrlsService) {}
 
-    return prisma.shortUrl.create({ data: { slug, longUrl } });
+  @Post('urls')
+  create(@Body() body: any) {
+    const { longUrl, customSlug } = parseCreateBody(body);
+
+    return this.urls.create(longUrl, customSlug);
   }
 
   @Get('urls')
   list() {
-    return prisma.shortUrl.findMany({ orderBy: { createdAt: 'desc' } });
+    return this.urls.list();
   }
 
   @Get('resolve/:slug')
@@ -54,12 +54,11 @@ export class UrlsController {
       throw new NotFoundException();
     }
 
-    const row = await prisma.shortUrl.findUnique({ where: { slug } });
-    if (!row) {
+    const longUrl = await this.urls.resolve(slug);
+    if (!longUrl) {
       throw new NotFoundException();
     }
 
-    await prisma.shortUrl.update({ where: { slug }, data: { clicks: row.clicks + 1 } });
-    return { longUrl: row.longUrl };
+    return { longUrl };
   }
 }
