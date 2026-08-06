@@ -1,6 +1,7 @@
 // hand-copied from the backend's http layer; a shared package is not worth it for three endpoints
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
+// next.config.ts refuses to build or start without it
+const API = process.env.NEXT_PUBLIC_API_URL!;
 
 export interface ShortUrl {
   slug: string;

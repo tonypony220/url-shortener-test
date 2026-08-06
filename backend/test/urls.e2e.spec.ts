@@ -29,6 +29,8 @@ describe('shortener over real http', () => {
   it('shortens, resolves and reports errors end to end', async () => {
     const http = () => request(app.getHttpServer());
 
+    await http().get('/health').expect(200, { status: 'ok' });
+
     const created = await http()
       .post('/api/urls')
       .send({ url: 'https://example.com/page' })

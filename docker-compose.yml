@@ -2,18 +2,60 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: shortener
-      POSTGRES_PASSWORD: shortener
-      POSTGRES_DB: shortener
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U shortener -d shortener']
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
       interval: 3s
       timeout: 3s
       retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      PORT: 8000
+      CORS_ORIGIN: http://localhost:${FRONTEND_PORT:?copy .env.example to .env}
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # 127.0.0.1, not localhost: busybox wget resolves localhost to ::1 and node listens on IPv4
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:8000/health >/dev/null || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+
+  frontend:
+    build:
+      context: ./frontend
+      # the browser resolves this, so it must be a host-reachable address, not a compose alias
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    environment:
+      # server-side calls stay on the compose network
+      API_URL: http://backend:8000
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:${FRONTEND_PORT:?}:3000'
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
 
 volumes:
   pgdata:

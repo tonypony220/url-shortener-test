@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { HealthController } from './http/health.controller';
 import { UrlsController } from './http/urls.controller';
 import { AppErrorFilter } from './http/app-error.filter';
 import { UrlsService } from './application/urls.service';
@@ -8,7 +9,7 @@ import { PrismaService } from './infra/prisma.service';
 import { PrismaUrlRepository } from './infra/prisma-url.repository';
 
 @Module({
-  controllers: [UrlsController],
+  controllers: [HealthController, UrlsController],
   providers: [
     UrlsService,
     PrismaService,
