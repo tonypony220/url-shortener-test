@@ -1,0 +1,39 @@
+.DEFAULT_GOAL := help
+.PHONY: help install up down logs migrate back front test
+
+help: ## list available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
+
+install: ## install backend and frontend dependencies
+	cd backend && npm install
+	cd frontend && npm install
+
+# postgres only for now; the apps run from source while we are still building them
+up: backend/.env ## start postgres and apply migrations
+	docker compose up -d
+	cd backend && npx prisma migrate deploy
+
+down: ## stop postgres, keep the volume
+	docker compose down
+
+logs: ## follow container logs
+	docker compose logs -f
+
+migrate: backend/.env ## create and apply a new migration
+	cd backend && npx prisma migrate dev
+
+# two terminals: `make back` and `make front`
+back: backend/.env ## run the backend in watch mode
+	cd backend && npm run start:dev
+
+front: frontend/.env.local ## run the frontend in dev mode
+	cd frontend && npm run dev
+
+test: ## run backend tests (no database needed)
+	cd backend && npm test
+
+backend/.env:
+	cp backend/.env.example backend/.env
+
+frontend/.env.local:
+	cp frontend/.env.example frontend/.env.local
