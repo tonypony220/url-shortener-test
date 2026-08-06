@@ -29,8 +29,9 @@ back: backend/.env ## run the backend in watch mode
 front: frontend/.env.local ## run the frontend in dev mode
 	cd frontend && npm run dev
 
-test: ## run backend tests (no database needed)
+test: ## run backend and frontend tests (no database needed)
 	cd backend && npm test
+	cd frontend && npm test
 
 backend/.env:
 	cp backend/.env.example backend/.env

@@ -1,21 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import { ApiError, createShortUrl, listUrls, type ShortUrl } from '../lib/api';
-
-// phases are mutually exclusive, so one field instead of a tangle of booleans
-type SubmitState =
-  | { phase: 'idle' }
-  | { phase: 'submitting' }
-  | { phase: 'created'; slug: string; copied: boolean }
-  | { phase: 'failed'; message: string };
+import { initialState, reduce } from '../lib/shorten-form';
 
 export default function Home() {
-  const [url, setUrl] = useState('');
-  const [customSlug, setCustomSlug] = useState('');
+  const [form, dispatch] = useReducer(reduce, initialState);
   // null means the list could not be loaded — different from an empty list
   const [links, setLinks] = useState<ShortUrl[] | null>([]);
-  const [submit, setSubmit] = useState<SubmitState>({ phase: 'idle' });
 
   async function refresh() {
     try {
@@ -30,20 +22,20 @@ export default function Home() {
   }, []);
 
   async function submitForm() {
-    setSubmit({ phase: 'submitting' });
+    dispatch({ type: 'submit_started' });
 
     try {
-      const created = await createShortUrl(url.trim(), customSlug.trim() || undefined);
-      setSubmit({ phase: 'created', slug: created.slug, copied: false });
-      setUrl('');
-      setCustomSlug('');
+      const created = await createShortUrl(form.url.trim(), form.customSlug.trim() || undefined);
+      dispatch({ type: 'submit_succeeded', created });
       await refresh();
     } catch (error) {
       const message =
         error instanceof ApiError ? error.message : 'could not reach the server, try again';
-      setSubmit({ phase: 'failed', message });
+      dispatch({ type: 'submit_failed', message });
     }
   }
+
+  const { submit } = form;
 
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -57,14 +49,14 @@ export default function Home() {
         className="mb-4 flex flex-col gap-2"
       >
         <input
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
+          value={form.url}
+          onChange={(e) => dispatch({ type: 'url_changed', value: e.target.value })}
           placeholder="https://example.com/very/long/path"
           className="border p-2"
         />
         <input
-          value={customSlug}
-          onChange={(e) => setCustomSlug(e.target.value)}
+          value={form.customSlug}
+          onChange={(e) => dispatch({ type: 'slug_changed', value: e.target.value })}
           placeholder="custom slug (optional)"
           className="border p-2"
         />
@@ -86,7 +78,7 @@ export default function Home() {
               type="button"
               onClick={() => {
                 void navigator.clipboard.writeText(new URL(submit.slug, window.location.href).href);
-                setSubmit({ ...submit, copied: true });
+                dispatch({ type: 'link_copied' });
               }}
               className="cursor-pointer underline"
             >
