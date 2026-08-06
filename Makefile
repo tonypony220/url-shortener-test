@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help install up down logs db migrate back front test
+.PHONY: help install up down logs db migrate back front test clean
 
 help: ## list available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -13,6 +13,9 @@ up: .env ## build and start the whole stack in docker
 
 down: ## stop containers, keep the volume
 	docker compose down
+
+clean: ## remove containers, the volume and images built for this project
+	docker compose down -v --rmi local
 
 logs: ## follow container logs
 	docker compose logs -f

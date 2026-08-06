@@ -7,11 +7,13 @@ NestJS + Prisma + PostgreSQL on the back, Next.js + Tailwind on the front.
 ## run it
 
 ```
-cp .env.example .env
-docker compose up --build
+make up
 ```
 
 Then open http://localhost:3000 (api lives on http://localhost:8000).
+
+No make around? `cp .env.example .env && docker compose up --build` starts the same stack
+in the foreground. `make clean` removes everything docker created for the project.
 
 ## develop
 
