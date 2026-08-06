@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Body,
+  ConflictException,
   Controller,
   Get,
   NotFoundException,
@@ -32,10 +33,17 @@ export class UrlsController {
   constructor(private readonly urls: UrlsService) {}
 
   @Post('urls')
-  create(@Body() body: any) {
+  async create(@Body() body: any) {
     const { longUrl, customSlug } = parseCreateBody(body);
 
-    return this.urls.create(longUrl, customSlug);
+    try {
+      return await this.urls.create(longUrl, customSlug);
+    } catch (error) {
+      if (error instanceof AppError && error.code === 'slug_taken') {
+        throw new ConflictException({ code: error.code, message: error.message });
+      }
+      throw error;
+    }
   }
 
   @Get('urls')
