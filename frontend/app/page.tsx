@@ -7,7 +7,7 @@ import { ApiError, createShortUrl, listUrls, type ShortUrl } from '../lib/api';
 type SubmitState =
   | { phase: 'idle' }
   | { phase: 'submitting' }
-  | { phase: 'created'; slug: string }
+  | { phase: 'created'; slug: string; copied: boolean }
   | { phase: 'failed'; message: string };
 
 export default function Home() {
@@ -34,7 +34,7 @@ export default function Home() {
 
     try {
       const created = await createShortUrl(url.trim(), customSlug.trim() || undefined);
-      setSubmit({ phase: 'created', slug: created.slug });
+      setSubmit({ phase: 'created', slug: created.slug, copied: false });
       setUrl('');
       setCustomSlug('');
       await refresh();
@@ -82,9 +82,17 @@ export default function Home() {
         {submit.phase === 'created' && (
           <p className="text-green-700">
             Done:{' '}
-            <a href={`/${submit.slug}`} className="underline">
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard.writeText(new URL(submit.slug, window.location.href).href);
+                setSubmit({ ...submit, copied: true });
+              }}
+              className="cursor-pointer underline"
+            >
               /{submit.slug}
-            </a>
+            </button>{' '}
+            {submit.copied ? 'copied!' : '— click to copy'}
           </p>
         )}
       </div>
