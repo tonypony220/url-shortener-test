@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${mono.variable}`}>
+    // canvas is painted on both layers: <html> fills the viewport, <body> shields
+    // the content box from browser dark-mode repaints
+    <html lang="en" className={`${sans.variable} ${mono.variable} bg-canvas`}>
       <body className="bg-canvas font-sans text-ink">{children}</body>
     </html>
   );

@@ -57,7 +57,8 @@ export default function Home() {
   const { submit } = form;
 
   return (
-    <main className="mx-auto max-w-2xl p-8">
+    // fixed top offset, not centering: a centred block would drift upwards as the list grows
+    <main className="mx-auto max-w-2xl px-8 pt-[20vh] pb-16">
       <h1 className="mb-1 text-4xl font-semibold tracking-tight">URL Shortener</h1>
       <p className="mb-8 text-muted">Put in a link — get a shorter one!</p>
 
